@@ -32,6 +32,21 @@ const products = [
   }
 ];
 
+// Русские и английские поисковые синонимы
+const searchAliases = {
+  1: "футболка футболки оверсайз белая майка oversized t-shirt tshirt",
+  2: "худи толстовка толстовки с капюшоном классическое hoodie",
+  3: "свитшот свитшоты sweatshirt",
+  4: "куртка куртки бомбер jacket"
+};
+
+function normalizeSearch(value) {
+  return value
+    .toLowerCase()
+    .replace(/ё/g, "е")
+    .trim();
+}
+
 // 2. Находим контейнер товаров в HTML
 
 const productsContainer = document.querySelector("#products");
@@ -45,36 +60,45 @@ function renderProducts(category = "all") {
 
   // Получаем поисковый запрос
   const searchInput = document.querySelector("#product-search");
-  const searchValue = searchInput.value.toLowerCase().trim();
+  const searchValue = normalizeSearch(searchInput.value);
 
   // Фильтруем товары по категории и названию
-  const filteredProducts = products.filter(function(product) {
+  const filteredProducts = products.filter(function (product) {
     const matchesCategory =
       category === "all" || product.category === category;
 
-    const matchesSearch =
-      product.name.toLowerCase().includes(searchValue);
+    const searchText = normalizeSearch(
+      [
+        product.name,
+        product.category,
+        searchAliases[product.id] || ""
+      ].join(" ")
+    );
+
+    const matchesSearch = searchValue
+      .split(/\s+/)
+      .every(word => searchText.includes(word));
 
     return matchesCategory && matchesSearch;
   });
 
-// Сортируем товары по цене
-const sortedProducts = [...filteredProducts];
+  // Сортируем товары по цене
+  const sortedProducts = [...filteredProducts];
 
-if (sortSelect.value === "cheap") {
-  sortedProducts.sort(function(a, b) {
-    return a.price - b.price;
-  });
-}
+  if (sortSelect.value === "cheap") {
+    sortedProducts.sort(function (a, b) {
+      return a.price - b.price;
+    });
+  }
 
-if (sortSelect.value === "expensive") {
-  sortedProducts.sort(function(a, b) {
-    return b.price - a.price;
-  });
-}
+  if (sortSelect.value === "expensive") {
+    sortedProducts.sort(function (a, b) {
+      return b.price - a.price;
+    });
+  }
 
   // Создаём карточки товаров
-   sortedProducts.forEach(function(product) {
+  sortedProducts.forEach(function (product) {
     const productCard = document.createElement("article");
 
     productCard.classList.add("product-card");
@@ -110,11 +134,11 @@ const sortSelect = document.querySelector("#sort-select");
 const resetButton = document.querySelector("#reset-filters");
 
 // Обработчики кнопок фильтрации
-filterButtons.forEach(function(button) {
-  button.addEventListener("click", function() {
+filterButtons.forEach(function (button) {
+  button.addEventListener("click", function () {
     const category = button.dataset.category;
 
-    filterButtons.forEach(function(item) {
+    filterButtons.forEach(function (item) {
       item.classList.remove("active");
     });
 
@@ -125,7 +149,7 @@ filterButtons.forEach(function(button) {
 });
 
 // Обработчик поиска
-searchInput.addEventListener("input", function() {
+searchInput.addEventListener("input", function () {
   const activeButton = document.querySelector(".filter-button.active");
   const category = activeButton.dataset.category;
 
@@ -133,7 +157,7 @@ searchInput.addEventListener("input", function() {
 });
 
 // Обработчик сортировки
-sortSelect.addEventListener("change", function() {
+sortSelect.addEventListener("change", function () {
   const activeButton = document.querySelector(".filter-button.active");
   const category = activeButton.dataset.category;
 
@@ -141,11 +165,11 @@ sortSelect.addEventListener("change", function() {
 });
 
 // Сброс поиска, категории и сортировки
-resetButton.addEventListener("click", function() {
+resetButton.addEventListener("click", function () {
   searchInput.value = "";
   sortSelect.value = "default";
 
-  filterButtons.forEach(function(button) {
+  filterButtons.forEach(function (button) {
     button.classList.remove("active");
   });
 
@@ -178,23 +202,23 @@ let toastTimer;
 
 // Открытие и закрытие корзины
 
-openCartButton.addEventListener("click", function() {
+openCartButton.addEventListener("click", function () {
   cartOverlay.classList.add("active");
 });
 
-closeCartButton.addEventListener("click", function() {
+closeCartButton.addEventListener("click", function () {
   cartOverlay.classList.remove("active");
 });
 
 // Закрытие корзины клавишей Escape
 
-document.addEventListener("keydown", function(event) {
+document.addEventListener("keydown", function (event) {
   if (event.key === "Escape") {
     cartOverlay.classList.remove("active");
   }
 });
 
-cartOverlay.addEventListener("click", function(event) {
+cartOverlay.addEventListener("click", function (event) {
   if (event.target === cartOverlay) {
     cartOverlay.classList.remove("active");
   }
@@ -206,18 +230,18 @@ function showToast(message = "Товар добавлен в корзину!") {
   toast.classList.remove("success");
   toast.classList.add("active");
 
-if (message.startsWith("Спасибо за заказ!")) {
-  toast.classList.add("success");
-}
+  if (message.startsWith("Спасибо за заказ!")) {
+    toast.classList.add("success");
+  }
 
   clearTimeout(toastTimer);
 
-  toastTimer = setTimeout(function() {
+  toastTimer = setTimeout(function () {
     toast.classList.remove("active");
   }, 3500);
 }
 
-productsContainer.addEventListener("click", function(event) {
+productsContainer.addEventListener("click", function (event) {
   if (!event.target.classList.contains("add-to-cart")) {
     return;
   }
@@ -230,13 +254,13 @@ productsContainer.addEventListener("click", function(event) {
   const product = productCard.dataset.productId;
 
   // Находим товар по его ID
-  const selectedProduct = products.find(function(item) {
+  const selectedProduct = products.find(function (item) {
     return item.id === Number(product);
   });
 
   if (!selectedProduct) return;
 
-  const existingProduct = cart.find(function(item) {
+  const existingProduct = cart.find(function (item) {
     return item.id === selectedProduct.id;
   });
 
@@ -258,7 +282,7 @@ productsContainer.addEventListener("click", function(event) {
 function renderCart() {
   cartItemsContainer.innerHTML = "";
 
-  cart.forEach(function(item) {
+  cart.forEach(function (item) {
     const cartItem = document.createElement("div");
 
     cartItem.classList.add("cart-item");
@@ -285,11 +309,11 @@ function renderCart() {
     cartItemsContainer.appendChild(cartItem);
   });
 
-  const totalQuantity = cart.reduce(function(sum, item) {
+  const totalQuantity = cart.reduce(function (sum, item) {
     return sum + item.quantity;
   }, 0);
 
-  const totalPrice = cart.reduce(function(sum, item) {
+  const totalPrice = cart.reduce(function (sum, item) {
     return sum + item.price * item.quantity;
   }, 0);
 
@@ -308,12 +332,12 @@ function renderCart() {
 
 // Изменение количества и удаление товаров
 
-cartItemsContainer.addEventListener("click", function(event) {
+cartItemsContainer.addEventListener("click", function (event) {
   const id = Number(event.target.dataset.id);
 
   if (!id) return;
 
-  const item = cart.find(function(product) {
+  const item = cart.find(function (product) {
     return product.id === id;
   });
 
@@ -345,13 +369,13 @@ renderCart();
 
 const checkoutButton = document.querySelector(".checkout-button");
 
-checkoutButton.addEventListener("click", function() {
+checkoutButton.addEventListener("click", function () {
   if (cart.length === 0) {
     alert("Корзина пуста! Добавьте товары перед оформлением заказа.");
     return;
   }
 
-  const totalPrice = cart.reduce(function(sum, item) {
+  const totalPrice = cart.reduce(function (sum, item) {
     return sum + item.price * item.quantity;
   }, 0);
 
@@ -361,7 +385,7 @@ checkoutButton.addEventListener("click", function() {
     " ₽. Это демо — оплата не производится."
   );
 
-    // Очищаем корзину после оформления заказа
+  // Очищаем корзину после оформления заказа
   cart.length = 0;
   renderCart();
   cartOverlay.classList.remove("active");
@@ -389,7 +413,7 @@ document.body.classList.toggle("dark-theme", initialDark);
 themeToggle.textContent = initialDark ? "☀️" : "🌙";
 
 // Обработчик переключения темы
-themeToggle.addEventListener("click", function() {
+themeToggle.addEventListener("click", function () {
   document.body.classList.toggle("dark-theme");
 
   const isDark = document.body.classList.contains("dark-theme");
